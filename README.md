@@ -3,8 +3,9 @@
 A simple real-time chat page with instant bot replies, built with
 **Python + FastAPI + WebSockets**.
 
-V1 replies are rule-based (try `hi`, `help`, `joke`, `time`), so it runs
-with no API keys. Azure OpenAI is the planned next step.
+Replies are rule-based by default (try `hi`, `help`, `joke`, `time`), so it
+runs with no API keys. Set the Azure OpenAI variables below and it answers
+with Azure instead, falling back to the rules if Azure is unreachable.
 
 ## Run locally
 
@@ -32,14 +33,17 @@ WebSocket at `/ws`, so replies appear instantly without page refreshes.
 python -m unittest discover -s tests
 ```
 
-## Next step: Azure OpenAI
+## Azure OpenAI (optional)
 
-Set these environment variables and implement `azure_reply()` in
-`app/bot.py`:
+In PowerShell, inside the project folder, set your Azure values for that
+window only (never commit a real key), then start the server:
 
-- `AZURE_OPENAI_ENDPOINT`
-- `AZURE_OPENAI_API_KEY`
-- `AZURE_OPENAI_DEPLOYMENT`
+```powershell
+$env:AZURE_OPENAI_ENDPOINT = "https://YOUR-RESOURCE.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "your-key-here"
+$env:AZURE_OPENAI_DEPLOYMENT = "your-deployment-name"
+uvicorn app.main:app --reload
+```
 
-`get_reply()` already prefers the Azure path when these are configured,
-and falls back to the rule-based replies until it is implemented.
+`get_reply()` prefers Azure when all three are set and falls back to the
+rule-based replies on any Azure error. See `.env.example` for the names.

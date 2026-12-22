@@ -5,6 +5,7 @@ Run locally:
 Then open http://127.0.0.1:8000
 """
 
+import asyncio
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -40,6 +41,6 @@ async def chat_socket(websocket: WebSocket) -> None:
         while True:
             message = await websocket.receive_text()
             await websocket.send_json({"sender": "you", "text": message})
-            await websocket.send_json({"sender": "bot", "text": get_reply(message)})
+            await websocket.send_json({"sender": "bot", "text": await asyncio.to_thread(get_reply, message)})
     except WebSocketDisconnect:
         pass

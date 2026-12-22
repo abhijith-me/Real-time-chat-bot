@@ -1,14 +1,18 @@
 """Bot reply logic.
 
-V1 is rule-based so the chat works with no API keys. To plug in Azure
-OpenAI later, implement `azure_reply()` and set the AZURE_OPENAI_*
-environment variables described in the README; `get_reply()` will
-prefer it automatically when configured.
+Rule-based replies keep the chat working with no API keys. When the
+AZURE_OPENAI_* environment variables described in the README are set,
+`get_reply()` asks Azure OpenAI first and falls back to the rules if
+Azure is unreachable or returns something unexpected, so the chat
+never breaks because of the AI call.
 """
 
+import json
 import os
 import random
 import re
+import urllib.parse
+import urllib.request
 
 GREETINGS = ("hi", "hello", "hey", "salam", "namaste")
 JOKES = [
@@ -51,14 +55,55 @@ def _azure_configured() -> bool:
 
 
 def azure_reply(message: str) -> str:
-    """Placeholder for the Azure OpenAI integration (next step)."""
-    raise NotImplementedError("Azure OpenAI reply not implemented yet")
+    """Ask the configured Azure OpenAI deployment for a reply.
+
+    Uses the chat-completions REST API directly, so no extra package
+    is needed. Raises on any problem; `get_reply()` catches that and
+    falls back to the rule-based reply.
+    """
+    endpoint = os.environ["AZURE_OPENAI_ENDPOINT"].rstrip("/")
+    deployment = urllib.parse.quote(os.environ["AZURE_OPENAI_DEPLOYMENT"])
+    api_version = os.getenv("AZURE_OPENAI_API_VERSION", "2024-10-21")
+    url = (
+        f"{endpoint}/openai/deployments/{deployment}"
+        f"/chat/completions?api-version={api_version}"
+    )
+    payload = json.dumps(
+        {
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a friendly real-time chat bot. "
+                        "Keep replies short and conversational."
+                    ),
+                },
+                {"role": "user", "content": message},
+            ],
+            "max_tokens": 300,
+        }
+    ).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "api-key": os.environ["AZURE_OPENAI_API_KEY"],
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        data = json.loads(response.read().decode("utf-8"))
+    reply = data["choices"][0]["message"]["content"].strip()
+    if not reply:
+        raise ValueError("Azure OpenAI returned an empty reply")
+    return reply
 
 
 def get_reply(message: str) -> str:
     if _azure_configured():
         try:
             return azure_reply(message)
-        except NotImplementedError:
-            pass
+        except Exception:
+            pass  # Azure hiccup: rules keep the chat alive.
     return _rule_based_reply(message)
