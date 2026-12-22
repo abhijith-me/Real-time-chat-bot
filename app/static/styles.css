@@ -1,0 +1,55 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+}
+.chat {
+  width: min(640px, 100%);
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+header h1 { font-size: 1.25rem; margin: 8px 0 2px; }
+.status { margin: 0 0 12px; color: #94a3b8; font-size: 0.85rem; }
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: #1e293b;
+  border-radius: 12px;
+  min-height: 50vh;
+}
+.bubble {
+  max-width: 80%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  line-height: 1.4;
+  word-wrap: break-word;
+}
+.bubble.you { align-self: flex-end; background: #2563eb; color: #fff; }
+.bubble.bot { align-self: flex-start; background: #334155; }
+.composer { display: flex; gap: 8px; margin-top: 12px; }
+.composer input {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: inherit;
+}
+.composer button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+}
